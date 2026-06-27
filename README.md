@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🐾 Doggydex — *Gotta pet 'em all*
 
-## Getting Started
+A Pokédex, but for the dogs you meet on the street. See a good boy or girl on a
+walk? Snap a photo, and Doggydex identifies the breed and turns it into a
+collectible, Pokémon-style trading card — complete with types, rarity, stats and
+flavor text. Build your catalog and share it with friends.
 
-First, run the development server:
+This repo is **iteration 1**: the Pokédex itself. Everything is stored on your
+device, so it works instantly with no account.
+
+## Features
+
+- 📸 **Scan a dog** — take a photo (or pick one) and get an instant card.
+- 🧠 **AI breed recognition** — a vision model identifies the breed and invents a
+  warm, collectible persona. Falls back to a fun offline "demo mode" if no key.
+- 🗂️ **Your Doggydex** — a searchable, filterable catalog of every dog you've met,
+  with dex numbers, breeds, types, rarity and stats.
+- ✨ **Trading cards** — holographic foil on Legendary/Mythic finds.
+- 🔗 **Share** — share an individual card as an image, or your whole collection.
+- 📱 **Installable PWA** — add it to your phone's home screen.
+- 🐕 **Same-dog hint** — each photo gets a perceptual hash, and the app flags when
+  a new scan looks like a dog you already caught (groundwork for full same-dog
+  recognition in a later iteration).
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org/) (App Router) + React 19 + TypeScript
+- Tailwind CSS v4
+- [Vercel AI SDK](https://sdk.vercel.ai/) (`generateText` + `Output.object`) via
+  the Vercel AI Gateway, using `google/gemini-3.5-flash` for vision
+- On-device storage with IndexedDB (no backend, fully offline-capable)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the printed URL (e.g. http://localhost:3000). The app works out of the box
+in **demo mode**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Enable real breed recognition (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local
+# add your AI Gateway key to AI_GATEWAY_API_KEY
+```
 
-## Learn More
+Get a key from the [Vercel dashboard](https://vercel.com/dashboard) → AI Gateway.
+On Vercel deployments this is handled automatically via OIDC.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command       | Description                  |
+| ------------- | ---------------------------- |
+| `pnpm dev`    | Start the dev server         |
+| `pnpm build`  | Production build             |
+| `pnpm start`  | Run the production build     |
+| `pnpm lint`   | Lint                         |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it works
 
-## Deploy on Vercel
+1. The photo is downscaled/compressed in the browser (`src/lib/image.ts`).
+2. It's sent to `POST /api/identify` (`src/app/api/identify/route.ts`), which asks
+   a vision model for a structured `DogIdentity` (breed, types, rarity, stats,
+   flavor text…). No API key → a deterministic demo card is generated instead.
+3. The result is saved as a `DogCard` in IndexedDB (`src/lib/storage.ts`) and
+   shown in your catalog.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap (next iterations)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 👥 Friends & shared, cross-device collections (needs a backend)
+- 🐶 Robust **same-dog identification** (embeddings, not just average hashing)
+- 🗺️ Map of where you met each dog
+- 🏆 Achievements, streaks, and trading
