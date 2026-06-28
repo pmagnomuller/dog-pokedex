@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getCurrentLocation } from "@/lib/geo";
 import { compressImage, hashDistance, perceptualHash } from "@/lib/image";
 import { getAllCards, nextDexNumber, putCard } from "@/lib/storage";
-import type { DogCard, DogIdentity } from "@/lib/types";
+import type { DogCard, DogIdentity, GeoPoint } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
 type Stage = "scanning" | "reveal" | "notdog" | "error";
@@ -26,6 +27,11 @@ export function CollectSheet({
   const [notes, setNotes] = useState("");
   const [match, setMatch] = useState<DogCard | null>(null);
   const [saving, setSaving] = useState(false);
+  const [tagLocation, setTagLocation] = useState(true);
+  const [location, setLocation] = useState<GeoPoint | null>(null);
+  const [locStatus, setLocStatus] = useState<
+    "idle" | "locating" | "done" | "failed"
+  >("idle");
   const started = useRef(false);
 
   useEffect(() => {
@@ -69,6 +75,13 @@ export function CollectSheet({
         };
         setPreview(card);
         setStage(data.identity.isDog ? "reveal" : "notdog");
+
+        // Opportunistically record where this dog was met. The toggle defaults
+        // on; failures (denied/unavailable) are silent and never block saving.
+        setLocStatus("locating");
+        const loc = await getCurrentLocation();
+        setLocation(loc);
+        setLocStatus(loc ? "done" : "failed");
       } catch (e) {
         console.error(e);
         setStage("error");
@@ -76,10 +89,30 @@ export function CollectSheet({
     })();
   }, [file]);
 
+  function toggleLocation() {
+    const next = !tagLocation;
+    setTagLocation(next);
+    if (!next) {
+      setLocation(null);
+      setLocStatus("idle");
+      return;
+    }
+    setLocStatus("locating");
+    getCurrentLocation().then((loc) => {
+      setLocation(loc);
+      setLocStatus(loc ? "done" : "failed");
+    });
+  }
+
   async function handleSave() {
     if (!preview || saving) return;
     setSaving(true);
-    await putCard({ ...preview, nickname: nickname.trim(), notes: notes.trim() });
+    await putCard({
+      ...preview,
+      nickname: nickname.trim(),
+      notes: notes.trim(),
+      location: tagLocation ? location : null,
+    });
     onSaved();
   }
 
@@ -163,6 +196,41 @@ export function CollectSheet({
                     placeholder="Met by the park fountain…"
                   />
                 </label>
+
+                <button
+                  type="button"
+                  onClick={toggleLocation}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-left active:scale-[0.99]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="text-base leading-none">📍</span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-white/85">
+                        Tag where you met them
+                      </span>
+                      <span className="block truncate text-xs text-white/45">
+                        {locStatus === "locating"
+                          ? "Getting your location…"
+                          : tagLocation && locStatus === "done"
+                            ? "Location attached ✓"
+                            : tagLocation && locStatus === "failed"
+                              ? "Couldn't get location"
+                              : "Save the spot on the map"}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                      tagLocation ? "bg-sky-500" : "bg-white/20"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
+                        tagLocation ? "left-[22px]" : "left-0.5"
+                      }`}
+                    />
+                  </span>
+                </button>
               </div>
             </div>
           )}
