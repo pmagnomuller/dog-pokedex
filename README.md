@@ -16,6 +16,8 @@ device, so it works instantly with no account.
 - 🗂️ **Your Doggydex** — a searchable, filterable catalog of every dog you've met,
   with dex numbers, breeds, types, rarity and stats.
 - ✨ **Trading cards** — holographic foil on Legendary/Mythic finds.
+- 📍 **Met-here tagging** — optionally save where you met each dog (on-device
+  only) and jump straight to the spot on a map from the card.
 - 🔗 **Share** — share an individual card as an image, or your whole collection.
 - 📱 **Installable PWA** — add it to your phone's home screen.
 - 🐕 **Same-dog hint** — each photo gets a perceptual hash, and the app flags when
@@ -72,5 +74,5 @@ On Vercel deployments this is handled automatically via OIDC.
 
 - 👥 Friends & shared, cross-device collections (needs a backend)
 - 🐶 Robust **same-dog identification** (embeddings, not just average hashing)
-- 🗺️ Map of where you met each dog
+- 🗺️ A full map view plotting every dog you've met (locations are already saved)
 - 🏆 Achievements, streaks, and trading

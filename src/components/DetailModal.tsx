@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { formatCoords, getCurrentLocation, mapUrl } from "@/lib/geo";
 import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
-import type { DogCard } from "@/lib/types";
+import type { DogCard, GeoPoint } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
 export function DetailModal({
@@ -18,6 +19,8 @@ export function DetailModal({
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState(card.nickname);
   const [notes, setNotes] = useState(card.notes);
+  const [location, setLocation] = useState<GeoPoint | null>(card.location);
+  const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -32,9 +35,24 @@ export function DetailModal({
   }
 
   async function saveEdits() {
-    await putCard({ ...card, nickname: nickname.trim(), notes: notes.trim() });
+    await putCard({
+      ...card,
+      nickname: nickname.trim(),
+      notes: notes.trim(),
+      location,
+    });
     setEditing(false);
     onChanged();
+  }
+
+  async function tagHere() {
+    setLocating(true);
+    try {
+      const loc = await getCurrentLocation();
+      if (loc) setLocation(loc);
+    } finally {
+      setLocating(false);
+    }
   }
 
   async function handleDelete() {
@@ -60,7 +78,14 @@ export function DetailModal({
             ‹ Back
           </button>
           <button
-            onClick={() => setEditing((v) => !v)}
+            onClick={() => {
+              if (editing) {
+                setNickname(card.nickname);
+                setNotes(card.notes);
+                setLocation(card.location);
+              }
+              setEditing((v) => !v);
+            }}
             className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white/80 active:scale-95"
           >
             {editing ? "Cancel" : "Edit"}
@@ -98,6 +123,34 @@ export function DetailModal({
                   className="mt-1 w-full resize-none rounded-xl bg-white/10 px-3 py-2 text-white outline-none focus:ring-2 focus:ring-sky-400"
                 />
               </label>
+              <div>
+                <span className="text-xs uppercase tracking-wide text-white/50">
+                  Location
+                </span>
+                <div className="mt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={tagHere}
+                    disabled={locating}
+                    className="flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-white/85 active:scale-95 disabled:opacity-60"
+                  >
+                    {locating
+                      ? "Locating…"
+                      : location
+                        ? `📍 ${formatCoords(location)}`
+                        : "📍 Tag where you met them"}
+                  </button>
+                  {location && (
+                    <button
+                      type="button"
+                      onClick={() => setLocation(null)}
+                      className="rounded-xl bg-white/10 px-3 py-2 text-sm font-medium text-rose-300 active:scale-95"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
               <button
                 onClick={saveEdits}
                 className="w-full rounded-xl bg-sky-500 py-2.5 font-bold text-white active:scale-95"
@@ -114,6 +167,30 @@ export function DetailModal({
                 <p className="mt-1 text-sm text-white/80">{card.notes}</p>
               </div>
             )
+          )}
+
+          {!editing && card.location && (
+            <a
+              href={mapUrl(card.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white/5 p-4 active:scale-[0.99]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="text-base leading-none">📍</span>
+                <span className="min-w-0">
+                  <span className="block text-xs uppercase tracking-wide text-white/40">
+                    Met here
+                  </span>
+                  <span className="block truncate text-sm text-white/80">
+                    {formatCoords(card.location)}
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-sky-300">
+                View on map ›
+              </span>
+            </a>
           )}
 
           <p className="mt-4 text-center text-xs text-white/40">
