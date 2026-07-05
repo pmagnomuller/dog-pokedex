@@ -17,6 +17,10 @@ device, so it works instantly with no account.
   with dex numbers, breeds, types, rarity and stats.
 - ✨ **Trading cards** — holographic foil on Legendary/Mythic finds.
 - 🔗 **Share** — share an individual card as an image, or your whole collection.
+- 🔀 **Sort** — order your catalog by newest, oldest, dex number, rarity or cuteness.
+- 💾 **Back up & restore** — export your whole dex to a JSON file and restore it on
+  another browser or device. Restores merge safely (existing dogs are skipped and
+  clashing dex numbers are reassigned), so your on-device collection is never lost.
 - 📱 **Installable PWA** — add it to your phone's home screen.
 - 🐕 **Same-dog hint** — each photo gets a perceptual hash, and the app flags when
   a new scan looks like a dog you already caught (groundwork for full same-dog
