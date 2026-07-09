@@ -14,6 +14,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [favOnly, setFavOnly] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -34,6 +35,7 @@ export default function Home() {
     if (!cards) return [];
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
+      if (favOnly && !c.favorite) return false;
       if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
       if (!q) return true;
       return (
@@ -43,7 +45,12 @@ export default function Home() {
         c.types.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, rarityFilter]);
+  }, [cards, query, rarityFilter, favOnly]);
+
+  const favorites = useMemo(
+    () => (cards ?? []).filter((c) => c.favorite).length,
+    [cards],
+  );
 
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
@@ -101,6 +108,11 @@ export default function Home() {
             className="w-full rounded-2xl bg-white/8 px-4 py-3 text-white placeholder:text-white/35 outline-none focus:ring-2 focus:ring-rose-400"
           />
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+            {(favorites > 0 || favOnly) && (
+              <Chip active={favOnly} onClick={() => setFavOnly((v) => !v)}>
+                ★ Favorites
+              </Chip>
+            )}
             <Chip
               active={rarityFilter === "All"}
               onClick={() => setRarityFilter("All")}

@@ -55,6 +55,15 @@ export async function deleteCard(id: string): Promise<void> {
   await tx("readwrite", (s) => s.delete(id));
 }
 
+export async function setFavorite(
+  id: string,
+  favorite: boolean,
+): Promise<void> {
+  const card = await getCard(id);
+  if (!card) return;
+  await putCard({ ...card, favorite });
+}
+
 export async function nextDexNumber(): Promise<number> {
   const cards = await getAllCards();
   return cards.reduce((max, c) => Math.max(max, c.dexNumber), 0) + 1;

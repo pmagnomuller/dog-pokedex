@@ -39,6 +39,14 @@ export function DexTile({
         >
           {card.rarity}
         </span>
+        {card.favorite && (
+          <span
+            className="absolute left-1.5 top-8 rounded-md bg-black/55 px-1 py-0.5 text-[11px] leading-none text-amber-300"
+            title="Favorite"
+          >
+            ★
+          </span>
+        )}
         <div className="absolute bottom-1.5 left-1.5 right-1.5">
           <p className="truncate text-sm font-bold leading-tight text-white">
             {card.nickname || card.name}

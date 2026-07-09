@@ -16,6 +16,7 @@ device, so it works instantly with no account.
 - 🗂️ **Your Doggydex** — a searchable, filterable catalog of every dog you've met,
   with dex numbers, breeds, types, rarity and stats.
 - ✨ **Trading cards** — holographic foil on Legendary/Mythic finds.
+- ⭐ **Favorites** — star the dogs you love most and filter your dex down to them.
 - 🔗 **Share** — share an individual card as an image, or your whole collection.
 - 📱 **Installable PWA** — add it to your phone's home screen.
 - 🐕 **Same-dog hint** — each photo gets a perceptual hash, and the app flags when

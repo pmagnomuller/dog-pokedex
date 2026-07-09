@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { deleteCard, putCard } from "@/lib/storage";
+import { deleteCard, putCard, setFavorite } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
@@ -43,6 +43,11 @@ export function DetailModal({
     onClose();
   }
 
+  async function toggleFavorite() {
+    await setFavorite(card.id, !card.favorite);
+    onChanged();
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm"
@@ -59,12 +64,28 @@ export function DetailModal({
           >
             ‹ Back
           </button>
-          <button
-            onClick={() => setEditing((v) => !v)}
-            className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white/80 active:scale-95"
-          >
-            {editing ? "Cancel" : "Edit"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleFavorite}
+              aria-pressed={!!card.favorite}
+              aria-label={
+                card.favorite ? "Remove from favorites" : "Add to favorites"
+              }
+              className={`rounded-full px-3 py-1.5 text-sm font-medium active:scale-95 ${
+                card.favorite
+                  ? "bg-amber-400/20 text-amber-300"
+                  : "bg-white/10 text-white/80"
+              }`}
+            >
+              {card.favorite ? "★ Favorite" : "☆ Favorite"}
+            </button>
+            <button
+              onClick={() => setEditing((v) => !v)}
+              className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white/80 active:scale-95"
+            >
+              {editing ? "Cancel" : "Edit"}
+            </button>
+          </div>
         </div>
 
         <div className="px-4 pb-28">
