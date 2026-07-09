@@ -78,6 +78,8 @@ export interface DogCard extends DogIdentity {
   location: GeoPoint | null;
   nickname: string;
   notes: string;
+  /** Marked as a favorite by the collector. */
+  favorite?: boolean;
 }
 
 export const STAT_LABELS: Record<keyof DogStats, string> = {
