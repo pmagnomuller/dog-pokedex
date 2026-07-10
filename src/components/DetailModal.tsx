@@ -1,25 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
+const SWIPE_THRESHOLD = 60;
+
 export function DetailModal({
   card,
   onClose,
   onChanged,
+  onPrev,
+  onNext,
+  position,
 }: {
   card: DogCard;
   onClose: () => void;
   onChanged: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  position?: { index: number; total: number };
 }) {
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState(card.nickname);
   const [notes, setNotes] = useState(card.notes);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  // Arrow-key navigation between cards (disabled while editing/confirming).
+  useEffect(() => {
+    if (editing || confirmDelete) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "ArrowLeft") onPrev?.();
+      else if (e.key === "ArrowRight") onNext?.();
+      else if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, confirmDelete, onPrev, onNext, onClose]);
+
+  function onTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function onTouchEnd(e: React.TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || editing) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx > 0) onPrev?.();
+    else onNext?.();
+  }
 
   async function handleShare() {
     setBusy("share");
@@ -59,6 +97,11 @@ export function DetailModal({
           >
             ‹ Back
           </button>
+          {position && position.total > 1 && (
+            <span className="rounded-full bg-white/10 px-3 py-1.5 font-mono text-xs font-semibold text-white/70">
+              {position.index + 1} / {position.total}
+            </span>
+          )}
           <button
             onClick={() => setEditing((v) => !v)}
             className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white/80 active:scale-95"
@@ -68,9 +111,33 @@ export function DetailModal({
         </div>
 
         <div className="px-4 pb-28">
-          <DogCardView
-            card={{ ...card, nickname: editing ? nickname : card.nickname }}
-          />
+          <div
+            className="relative"
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
+            {onPrev && (
+              <button
+                onClick={onPrev}
+                aria-label="Previous dog"
+                className="absolute left-0 top-1/2 z-10 -translate-x-1 -translate-y-1/2 rounded-full bg-black/45 p-2 text-xl leading-none text-white/85 backdrop-blur active:scale-90"
+              >
+                ‹
+              </button>
+            )}
+            {onNext && (
+              <button
+                onClick={onNext}
+                aria-label="Next dog"
+                className="absolute right-0 top-1/2 z-10 translate-x-1 -translate-y-1/2 rounded-full bg-black/45 p-2 text-xl leading-none text-white/85 backdrop-blur active:scale-90"
+              >
+                ›
+              </button>
+            )}
+            <DogCardView
+              card={{ ...card, nickname: editing ? nickname : card.nickname }}
+            />
+          </div>
 
           {editing ? (
             <div className="mt-4 space-y-3 rounded-2xl bg-white/5 p-4">
