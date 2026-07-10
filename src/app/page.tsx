@@ -168,17 +168,29 @@ export default function Home() {
         />
       )}
 
-      {selected && (
-        <DetailModal
-          card={selected}
-          onClose={() => setSelected(null)}
-          onChanged={async () => {
-            await refresh();
-            const all = await getAllCards();
-            setSelected(all.find((c) => c.id === selected.id) ?? null);
-          }}
-        />
-      )}
+      {selected &&
+        (() => {
+          const idx = filtered.findIndex((c) => c.id === selected.id);
+          return (
+            <DetailModal
+              key={selected.id}
+              card={selected}
+              position={idx >= 0 ? { index: idx, total: filtered.length } : undefined}
+              onPrev={idx > 0 ? () => setSelected(filtered[idx - 1]) : undefined}
+              onNext={
+                idx >= 0 && idx < filtered.length - 1
+                  ? () => setSelected(filtered[idx + 1])
+                  : undefined
+              }
+              onClose={() => setSelected(null)}
+              onChanged={async () => {
+                await refresh();
+                const all = await getAllCards();
+                setSelected(all.find((c) => c.id === selected.id) ?? null);
+              }}
+            />
+          );
+        })()}
     </main>
   );
 }
