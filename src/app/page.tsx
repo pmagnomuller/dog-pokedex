@@ -6,7 +6,14 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
-import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+import { TYPE_META } from "@/lib/theme";
+import {
+  DOG_TYPES,
+  RARITIES,
+  type DogCard,
+  type DogType,
+  type Rarity,
+} from "@/lib/types";
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +21,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [typeFilter, setTypeFilter] = useState<DogType | "All">("All");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -30,11 +38,18 @@ export default function Home() {
     };
   }, []);
 
+  const availableTypes = useMemo(() => {
+    const present = new Set<DogType>();
+    (cards ?? []).forEach((c) => c.types.forEach((t) => present.add(t)));
+    return DOG_TYPES.filter((t) => present.has(t));
+  }, [cards]);
+
   const filtered = useMemo(() => {
     if (!cards) return [];
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
+      if (typeFilter !== "All" && !c.types.includes(typeFilter)) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -43,7 +58,16 @@ export default function Home() {
         c.types.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, rarityFilter]);
+  }, [cards, query, rarityFilter, typeFilter]);
+
+  const filtersActive =
+    query.trim() !== "" || rarityFilter !== "All" || typeFilter !== "All";
+
+  function clearFilters() {
+    setQuery("");
+    setRarityFilter("All");
+    setTypeFilter("All");
+  }
 
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
@@ -117,6 +141,25 @@ export default function Home() {
               </Chip>
             ))}
           </div>
+          {availableTypes.length > 1 && (
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+              <Chip
+                active={typeFilter === "All"}
+                onClick={() => setTypeFilter("All")}
+              >
+                All types
+              </Chip>
+              {availableTypes.map((t) => (
+                <Chip
+                  key={t}
+                  active={typeFilter === t}
+                  onClick={() => setTypeFilter(t)}
+                >
+                  {TYPE_META[t].emoji} {t}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -125,8 +168,16 @@ export default function Home() {
       ) : !hasCards ? (
         <EmptyState onScan={() => fileRef.current?.click()} />
       ) : filtered.length === 0 ? (
-        <div className="mt-16 text-center text-white/40">
-          No dogs match that filter.
+        <div className="mt-16 flex flex-col items-center text-center text-white/40">
+          <p>No dogs match that filter.</p>
+          {filtersActive && (
+            <button
+              onClick={clearFilters}
+              className="mt-4 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/80 active:scale-95"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
