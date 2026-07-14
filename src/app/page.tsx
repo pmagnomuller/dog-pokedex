@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
@@ -74,14 +75,22 @@ export default function Home() {
           </h1>
           <p className="text-sm text-white/50">Gotta pet &apos;em all 🐾</p>
         </div>
-        {hasCards && (
-          <button
-            onClick={() => cards && shareCollection(cards)}
+        <div className="flex items-center gap-2">
+          <Link
+            href="/achievements"
             className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
           >
-            Share dex
-          </button>
-        )}
+            🏅 Badges
+          </Link>
+          {hasCards && (
+            <button
+              onClick={() => cards && shareCollection(cards)}
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              Share dex
+            </button>
+          )}
+        </div>
       </header>
 
       {hasCards && (
