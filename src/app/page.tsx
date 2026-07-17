@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { pickRandomCard } from "@/lib/random";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -63,6 +64,12 @@ export default function Home() {
     e.target.value = "";
   }
 
+  function surpriseMe() {
+    if (!cards || cards.length === 0) return;
+    const pick = pickRandomCard(cards, selected?.id);
+    if (pick) setSelected(pick);
+  }
+
   const hasCards = (cards?.length ?? 0) > 0;
 
   return (
@@ -75,12 +82,21 @@ export default function Home() {
           <p className="text-sm text-white/50">Gotta pet &apos;em all 🐾</p>
         </div>
         {hasCards && (
-          <button
-            onClick={() => cards && shareCollection(cards)}
-            className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
-          >
-            Share dex
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={surpriseMe}
+              title="Open a random dog"
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              🎲 Surprise
+            </button>
+            <button
+              onClick={() => cards && shareCollection(cards)}
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              Share dex
+            </button>
+          </div>
         )}
       </header>
 
