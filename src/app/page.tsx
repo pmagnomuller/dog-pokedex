@@ -6,7 +6,15 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
-import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+import { RARITIES, SIZES, type DogCard, type Rarity, type Size } from "@/lib/types";
+
+const SIZE_EMOJI: Record<Size, string> = {
+  Tiny: "🐁",
+  Small: "🐕",
+  Medium: "🐕‍🦺",
+  Large: "🐩",
+  Giant: "🐺",
+};
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +22,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [sizeFilter, setSizeFilter] = useState<Size | "All">("All");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -35,6 +44,7 @@ export default function Home() {
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
+      if (sizeFilter !== "All" && c.size !== sizeFilter) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -43,7 +53,12 @@ export default function Home() {
         c.types.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, rarityFilter]);
+  }, [cards, query, rarityFilter, sizeFilter]);
+
+  const availableSizes = useMemo(() => {
+    const present = new Set((cards ?? []).map((c) => c.size));
+    return SIZES.filter((s) => present.has(s));
+  }, [cards]);
 
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
@@ -117,6 +132,25 @@ export default function Home() {
               </Chip>
             ))}
           </div>
+          {availableSizes.length >= 2 && (
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+              <Chip
+                active={sizeFilter === "All"}
+                onClick={() => setSizeFilter("All")}
+              >
+                Any size
+              </Chip>
+              {availableSizes.map((s) => (
+                <Chip
+                  key={s}
+                  active={sizeFilter === s}
+                  onClick={() => setSizeFilter(s)}
+                >
+                  {SIZE_EMOJI[s]} {s}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
