@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { computeCollectorLevel } from "@/lib/level";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -56,6 +57,7 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const level = useMemo(() => computeCollectorLevel(cards ?? []), [cards]);
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -85,11 +87,14 @@ export default function Home() {
       </header>
 
       {hasCards && (
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <Stat label="Collected" value={cards!.length} />
-          <Stat label="Breeds" value={breeds} />
-          <Stat label="Legendary+" value={legendaries} />
-        </div>
+        <>
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            <Stat label="Collected" value={cards!.length} />
+            <Stat label="Breeds" value={breeds} />
+            <Stat label="Legendary+" value={legendaries} />
+          </div>
+          <LevelBar level={level} />
+        </>
       )}
 
       {hasCards && (
@@ -189,6 +194,43 @@ function Stat({ label, value }: { label: string; value: number }) {
       <div className="text-2xl font-black text-white">{value}</div>
       <div className="text-[11px] uppercase tracking-wide text-white/45">
         {label}
+      </div>
+    </div>
+  );
+}
+
+function LevelBar({
+  level,
+}: {
+  level: ReturnType<typeof computeCollectorLevel>;
+}) {
+  const pct = Math.round(level.progress * 100);
+  return (
+    <div className="mt-3 rounded-2xl bg-white/8 p-3.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-lg leading-none">{level.emoji}</span>
+          <span className="truncate text-sm font-bold text-white">
+            {level.title}
+          </span>
+          <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white/60">
+            Lv {level.level}
+          </span>
+        </div>
+        <span className="shrink-0 text-[11px] font-semibold text-white/45">
+          {level.isMax ? "Max rank" : `${level.toNext} XP to go`}
+        </span>
+      </div>
+      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-rose-400 to-red-500 transition-all duration-500"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="mt-1.5 text-[11px] text-white/40">
+        {level.isMax
+          ? `${level.xp} XP · top of the leaderboard`
+          : `Next: ${level.nextTitle}`}
       </div>
     </div>
   );
