@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
+import { relativeTime } from "@/lib/relativeTime";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
@@ -117,8 +118,11 @@ export function DetailModal({
           )}
 
           <p className="mt-4 text-center text-xs text-white/40">
-            Caught {new Date(card.createdAt).toLocaleDateString()} ·{" "}
-            {card.source === "ai" ? "AI scan" : "demo scan"}
+            Caught {relativeTime(card.createdAt)} ·{" "}
+            <span title={new Date(card.createdAt).toLocaleString()}>
+              {new Date(card.createdAt).toLocaleDateString()}
+            </span>{" "}
+            · {card.source === "ai" ? "AI scan" : "demo scan"}
           </p>
 
           {!editing && (
