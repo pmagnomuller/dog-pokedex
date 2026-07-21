@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { computeStreak } from "@/lib/streak";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -56,6 +57,7 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const streak = useMemo(() => computeStreak(cards ?? []), [cards]);
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -90,6 +92,10 @@ export default function Home() {
           <Stat label="Breeds" value={breeds} />
           <Stat label="Legendary+" value={legendaries} />
         </div>
+      )}
+
+      {hasCards && streak.current > 0 && (
+        <StreakBanner current={streak.current} longest={streak.longest} />
       )}
 
       {hasCards && (
@@ -190,6 +196,37 @@ function Stat({ label, value }: { label: string; value: number }) {
       <div className="text-[11px] uppercase tracking-wide text-white/45">
         {label}
       </div>
+    </div>
+  );
+}
+
+function StreakBanner({
+  current,
+  longest,
+}: {
+  current: number;
+  longest: number;
+}) {
+  const dayWord = current === 1 ? "day" : "days";
+  const isBest = current >= longest;
+  return (
+    <div className="mt-3 flex items-center justify-between rounded-2xl bg-gradient-to-r from-orange-500/15 to-amber-500/10 px-4 py-3 ring-1 ring-orange-400/25">
+      <div className="flex items-center gap-3">
+        <span className="text-2xl leading-none">🔥</span>
+        <div>
+          <div className="text-sm font-bold text-white">
+            {current}-{dayWord} catch streak
+          </div>
+          <div className="text-[11px] text-white/55">
+            {isBest ? "That's your best ever — keep it going!" : `Best: ${longest} ${longest === 1 ? "day" : "days"}`}
+          </div>
+        </div>
+      </div>
+      {isBest && (
+        <span className="rounded-full bg-orange-400/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-orange-200">
+          Record
+        </span>
+      )}
     </div>
   );
 }
