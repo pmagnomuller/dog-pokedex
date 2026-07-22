@@ -6,7 +6,13 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
-import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+import {
+  AGE_STAGES,
+  RARITIES,
+  type AgeStage,
+  type DogCard,
+  type Rarity,
+} from "@/lib/types";
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +20,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [ageFilter, setAgeFilter] = useState<AgeStage | "All">("All");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -35,6 +42,7 @@ export default function Home() {
     const q = query.trim().toLowerCase();
     return cards.filter((c) => {
       if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
+      if (ageFilter !== "All" && c.estimatedAgeStage !== ageFilter) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
@@ -43,7 +51,12 @@ export default function Home() {
         c.types.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, rarityFilter]);
+  }, [cards, query, rarityFilter, ageFilter]);
+
+  const availableAges = useMemo(() => {
+    const present = new Set((cards ?? []).map((c) => c.estimatedAgeStage));
+    return AGE_STAGES.filter((a) => present.has(a));
+  }, [cards]);
 
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
@@ -117,6 +130,22 @@ export default function Home() {
               </Chip>
             ))}
           </div>
+          {availableAges.length > 1 && (
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+              <Chip active={ageFilter === "All"} onClick={() => setAgeFilter("All")}>
+                Any age
+              </Chip>
+              {availableAges.map((a) => (
+                <Chip
+                  key={a}
+                  active={ageFilter === a}
+                  onClick={() => setAgeFilter(a)}
+                >
+                  {AGE_EMOJI[a]} {a}
+                </Chip>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -182,6 +211,13 @@ export default function Home() {
     </main>
   );
 }
+
+const AGE_EMOJI: Record<AgeStage, string> = {
+  Puppy: "🍼",
+  Young: "🐾",
+  Adult: "🦴",
+  Senior: "👑",
+};
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
