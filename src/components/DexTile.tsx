@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { dexLabel, RARITY_META, TYPE_META } from "@/lib/theme";
+import { isRecentlyCaught } from "@/lib/recency";
 import type { DogCard } from "@/lib/types";
 
 export function DexTile({
@@ -11,6 +12,7 @@ export function DexTile({
 }) {
   const rarity = RARITY_META[card.rarity];
   const foil = rarity.order >= 4;
+  const isNew = isRecentlyCaught(card.createdAt);
   return (
     <button
       onClick={onClick}
@@ -33,6 +35,12 @@ export function DexTile({
         <span className="absolute left-1.5 top-1.5 rounded-md bg-black/55 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white/90">
           {dexLabel(card.dexNumber)}
         </span>
+        {isNew && (
+          <span className="absolute left-1.5 top-8 flex items-center gap-1 rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow-sm">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+            New
+          </span>
+        )}
         <span
           className="absolute right-1.5 top-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase"
           style={{ color: rarity.color, backgroundColor: "rgba(0,0,0,0.55)" }}
