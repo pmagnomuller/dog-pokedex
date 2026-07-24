@@ -6,6 +6,8 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { pickDogOfTheDay } from "@/lib/dogOfTheDay";
+import { RARITY_META } from "@/lib/theme";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -56,6 +58,10 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const dogOfTheDay = useMemo(
+    () => ((cards?.length ?? 0) >= 2 ? pickDogOfTheDay(cards!) : null),
+    [cards],
+  );
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -90,6 +96,10 @@ export default function Home() {
           <Stat label="Breeds" value={breeds} />
           <Stat label="Legendary+" value={legendaries} />
         </div>
+      )}
+
+      {dogOfTheDay && (
+        <Spotlight card={dogOfTheDay} onOpen={() => setSelected(dogOfTheDay)} />
       )}
 
       {hasCards && (
@@ -191,6 +201,50 @@ function Stat({ label, value }: { label: string; value: number }) {
         {label}
       </div>
     </div>
+  );
+}
+
+function Spotlight({
+  card,
+  onOpen,
+}: {
+  card: DogCard;
+  onOpen: () => void;
+}) {
+  const rarity = RARITY_META[card.rarity];
+  return (
+    <button
+      onClick={onOpen}
+      className="group mt-5 flex w-full items-center gap-3 overflow-hidden rounded-2xl border bg-white/[0.06] p-3 text-left active:scale-[0.98]"
+      style={{
+        borderColor: `${rarity.color}66`,
+        boxShadow: `0 0 24px -8px ${rarity.glow}`,
+      }}
+    >
+      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={card.imageDataUrl}
+          alt={card.nickname || card.name}
+          className="h-full w-full object-cover transition-transform duration-300 group-active:scale-105"
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-amber-300">
+          <span>⭐</span> Dog of the Day
+        </div>
+        <p className="mt-0.5 truncate text-base font-extrabold text-white">
+          {card.nickname || card.name}
+        </p>
+        <p className="truncate text-xs text-white/55">{card.species}</p>
+      </div>
+      <span
+        className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase"
+        style={{ color: rarity.color, backgroundColor: "rgba(0,0,0,0.35)" }}
+      >
+        {card.rarity}
+      </span>
+    </button>
   );
 }
 
