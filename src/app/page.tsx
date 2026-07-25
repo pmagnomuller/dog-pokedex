@@ -8,6 +8,12 @@ import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
+const RARITY_FILTER_KEY = "doggydex:rarityFilter";
+
+function isRarityFilter(value: string): value is Rarity | "All" {
+  return value === "All" || (RARITIES as readonly string[]).includes(value);
+}
+
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
   const [captureFile, setCaptureFile] = useState<File | null>(null);
@@ -23,12 +29,24 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     getAllCards().then((c) => {
-      if (active) setCards(c);
+      if (!active) return;
+      const saved = localStorage.getItem(RARITY_FILTER_KEY);
+      if (saved && isRarityFilter(saved)) setRarityFilter(saved);
+      setCards(c);
     });
     return () => {
       active = false;
     };
   }, []);
+
+  function chooseRarity(r: Rarity | "All") {
+    setRarityFilter(r);
+    try {
+      localStorage.setItem(RARITY_FILTER_KEY, r);
+    } catch {
+      // ignore storage failures (private mode / quota)
+    }
+  }
 
   const filtered = useMemo(() => {
     if (!cards) return [];
@@ -103,7 +121,7 @@ export default function Home() {
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
             <Chip
               active={rarityFilter === "All"}
-              onClick={() => setRarityFilter("All")}
+              onClick={() => chooseRarity("All")}
             >
               All
             </Chip>
@@ -111,7 +129,7 @@ export default function Home() {
               <Chip
                 key={r}
                 active={rarityFilter === r}
-                onClick={() => setRarityFilter(r)}
+                onClick={() => chooseRarity(r)}
               >
                 {r}
               </Chip>
