@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { dexLabel, RARITY_META, TYPE_META } from "@/lib/theme";
+import { shortRelativeTime } from "@/lib/relativeTime";
 import type { DogCard } from "@/lib/types";
 
 export function DexTile({
@@ -46,7 +47,7 @@ export function DexTile({
           <p className="truncate text-[11px] text-white/60">{card.species}</p>
         </div>
       </div>
-      <div className="flex gap-1 p-1.5">
+      <div className="flex items-center gap-1 p-1.5">
         {card.types.map((t) => (
           <span
             key={t}
@@ -56,6 +57,12 @@ export function DexTile({
             {TYPE_META[t].emoji}
           </span>
         ))}
+        <span
+          className="ml-auto pr-0.5 font-mono text-[10px] tabular-nums text-white/40"
+          title={`Caught ${new Date(card.createdAt).toLocaleString()}`}
+        >
+          {shortRelativeTime(card.createdAt)}
+        </span>
       </div>
     </button>
   );
