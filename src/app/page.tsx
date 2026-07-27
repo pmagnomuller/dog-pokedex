@@ -45,6 +45,13 @@ export default function Home() {
     });
   }, [cards, query, rarityFilter]);
 
+  const isFiltering = query.trim() !== "" || rarityFilter !== "All";
+
+  function clearFilters() {
+    setQuery("");
+    setRarityFilter("All");
+  }
+
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
     [cards],
@@ -120,13 +127,38 @@ export default function Home() {
         </div>
       )}
 
+      {hasCards && isFiltering && (
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <span className="text-sm text-white/50">
+            Showing{" "}
+            <span className="font-semibold text-white/80">
+              {filtered.length}
+            </span>{" "}
+            of {cards!.length}
+          </span>
+          <button
+            onClick={clearFilters}
+            className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/80 active:scale-95"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {cards === null ? (
         <div className="mt-20 text-center text-white/40">Loading your dex…</div>
       ) : !hasCards ? (
         <EmptyState onScan={() => fileRef.current?.click()} />
       ) : filtered.length === 0 ? (
-        <div className="mt-16 text-center text-white/40">
-          No dogs match that filter.
+        <div className="mt-16 flex flex-col items-center text-center">
+          <div className="text-5xl">🔍</div>
+          <p className="mt-4 text-white/50">No dogs match that filter.</p>
+          <button
+            onClick={clearFilters}
+            className="mt-5 rounded-2xl bg-white/10 px-6 py-2.5 text-sm font-semibold text-white/85 active:scale-95"
+          >
+            Clear filters
+          </button>
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
