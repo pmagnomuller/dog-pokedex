@@ -4,9 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
+import { DexRow } from "@/components/DexRow";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+
+type ViewMode = "grid" | "list";
+const VIEW_KEY = "doggydex:view";
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +18,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [view, setView] = useState<ViewMode>("grid");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -23,12 +28,24 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     getAllCards().then((c) => {
-      if (active) setCards(c);
+      if (!active) return;
+      setCards(c);
+      try {
+        const saved = localStorage.getItem(VIEW_KEY);
+        if (saved === "grid" || saved === "list") setView(saved);
+      } catch {}
     });
     return () => {
       active = false;
     };
   }, []);
+
+  function chooseView(v: ViewMode) {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {}
+  }
 
   const filtered = useMemo(() => {
     if (!cards) return [];
@@ -100,22 +117,40 @@ export default function Home() {
             placeholder="Search by name, breed or type…"
             className="w-full rounded-2xl bg-white/8 px-4 py-3 text-white placeholder:text-white/35 outline-none focus:ring-2 focus:ring-rose-400"
           />
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-            <Chip
-              active={rarityFilter === "All"}
-              onClick={() => setRarityFilter("All")}
-            >
-              All
-            </Chip>
-            {RARITIES.map((r) => (
+          <div className="flex items-center gap-2">
+            <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
               <Chip
-                key={r}
-                active={rarityFilter === r}
-                onClick={() => setRarityFilter(r)}
+                active={rarityFilter === "All"}
+                onClick={() => setRarityFilter("All")}
               >
-                {r}
+                All
               </Chip>
-            ))}
+              {RARITIES.map((r) => (
+                <Chip
+                  key={r}
+                  active={rarityFilter === r}
+                  onClick={() => setRarityFilter(r)}
+                >
+                  {r}
+                </Chip>
+              ))}
+            </div>
+            <div className="flex shrink-0 gap-0.5 rounded-full bg-white/8 p-0.5">
+              <ViewButton
+                active={view === "grid"}
+                onClick={() => chooseView("grid")}
+                label="Grid view"
+              >
+                ▦
+              </ViewButton>
+              <ViewButton
+                active={view === "list"}
+                onClick={() => chooseView("list")}
+                label="List view"
+              >
+                ☰
+              </ViewButton>
+            </div>
           </div>
         </div>
       )}
@@ -127,6 +162,12 @@ export default function Home() {
       ) : filtered.length === 0 ? (
         <div className="mt-16 text-center text-white/40">
           No dogs match that filter.
+        </div>
+      ) : view === "list" ? (
+        <div className="mt-6 flex flex-col gap-2">
+          {filtered.map((c) => (
+            <DexRow key={c.id} card={c} onClick={() => setSelected(c)} />
+          ))}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -210,6 +251,32 @@ function Chip({
         active
           ? "bg-rose-500 text-white"
           : "bg-white/8 text-white/60 active:scale-95"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ViewButton({
+  active,
+  onClick,
+  label,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={`flex h-8 w-8 items-center justify-center rounded-full text-base leading-none transition ${
+        active ? "bg-rose-500 text-white" : "text-white/55 active:scale-90"
       }`}
     >
       {children}
