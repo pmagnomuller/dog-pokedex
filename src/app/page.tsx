@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
-import { getAllCards } from "@/lib/storage";
+import { clearAllCards, getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
@@ -14,6 +14,8 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -61,6 +63,20 @@ export default function Home() {
     const f = e.target.files?.[0];
     if (f) setCaptureFile(f);
     e.target.value = "";
+  }
+
+  async function handleReset() {
+    setResetting(true);
+    try {
+      await clearAllCards();
+      setCards([]);
+      setQuery("");
+      setRarityFilter("All");
+      setSelected(null);
+      setConfirmReset(false);
+    } finally {
+      setResetting(false);
+    }
   }
 
   const hasCards = (cards?.length ?? 0) > 0;
@@ -136,6 +152,17 @@ export default function Home() {
         </div>
       )}
 
+      {hasCards && (
+        <div className="mt-10 flex justify-center">
+          <button
+            onClick={() => setConfirmReset(true)}
+            className="rounded-full px-4 py-2 text-xs font-semibold text-white/40 transition hover:text-rose-300 active:scale-95"
+          >
+            Reset Doggydex
+          </button>
+        </div>
+      )}
+
       {/* Floating scan button */}
       <div className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[#0b1020] via-[#0b1020]/80 to-transparent pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
         <div className="mx-auto max-w-2xl px-4">
@@ -179,7 +206,63 @@ export default function Home() {
           }}
         />
       )}
+
+      {confirmReset && (
+        <ResetDialog
+          count={cards?.length ?? 0}
+          busy={resetting}
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={handleReset}
+        />
+      )}
     </main>
+  );
+}
+
+function ResetDialog({
+  count,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  count: number;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm"
+      onClick={busy ? undefined : onCancel}
+    >
+      <div
+        className="w-full max-w-sm rounded-3xl bg-[#141a2e] p-6 text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="text-5xl">🗑️</div>
+        <h2 className="mt-4 text-xl font-bold text-white">Reset your Doggydex?</h2>
+        <p className="mt-2 text-sm text-white/60">
+          This permanently deletes all {count} dog{count === 1 ? "" : "s"} from
+          this device. This can&apos;t be undone.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <button
+            onClick={onCancel}
+            disabled={busy}
+            className="flex-1 rounded-2xl bg-white/10 py-3 text-sm font-semibold text-white/85 active:scale-95 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={busy}
+            className="flex-1 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 py-3 text-sm font-extrabold text-white active:scale-95 disabled:opacity-60"
+          >
+            {busy ? "Deleting…" : "Delete all"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
