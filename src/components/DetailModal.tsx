@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
+import { computePower, powerTier } from "@/lib/power";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
@@ -71,6 +72,8 @@ export function DetailModal({
           <DogCardView
             card={{ ...card, nickname: editing ? nickname : card.nickname }}
           />
+
+          <PowerBadge stats={card.stats} />
 
           {editing ? (
             <div className="mt-4 space-y-3 rounded-2xl bg-white/5 p-4">
@@ -171,6 +174,43 @@ export function DetailModal({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PowerBadge({ stats }: { stats: DogCard["stats"] }) {
+  const power = computePower(stats);
+  const tier = powerTier(power);
+  return (
+    <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/5 p-4">
+      <div
+        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-black text-white"
+        style={{
+          backgroundColor: `${tier.color}22`,
+          color: tier.color,
+          boxShadow: `0 0 24px ${tier.color}33`,
+        }}
+      >
+        {tier.grade}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] uppercase tracking-wide text-white/40">
+          Overall power
+        </p>
+        <p className="text-lg font-extrabold leading-tight text-white">
+          {power}
+          <span className="text-sm font-semibold text-white/45"> / 100</span>
+          <span className="ml-2 text-sm font-semibold" style={{ color: tier.color }}>
+            {tier.label}
+          </span>
+        </p>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full transition-all"
+            style={{ width: `${power}%`, backgroundColor: tier.color }}
+          />
+        </div>
+      </div>
     </div>
   );
 }
