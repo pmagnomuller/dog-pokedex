@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { dexLabel, RARITY_META, TYPE_META } from "@/lib/theme";
+import { computePower, powerTier } from "@/lib/power";
 import type { DogCard } from "@/lib/types";
 
 export function DexTile({
@@ -11,6 +12,8 @@ export function DexTile({
 }) {
   const rarity = RARITY_META[card.rarity];
   const foil = rarity.order >= 4;
+  const power = computePower(card.stats);
+  const tier = powerTier(power);
   return (
     <button
       onClick={onClick}
@@ -46,7 +49,7 @@ export function DexTile({
           <p className="truncate text-[11px] text-white/60">{card.species}</p>
         </div>
       </div>
-      <div className="flex gap-1 p-1.5">
+      <div className="flex items-center gap-1 p-1.5">
         {card.types.map((t) => (
           <span
             key={t}
@@ -56,6 +59,14 @@ export function DexTile({
             {TYPE_META[t].emoji}
           </span>
         ))}
+        <span
+          className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold"
+          style={{ color: tier.color, backgroundColor: `${tier.color}22` }}
+          title={`Overall power ${power}/100 · ${tier.label} (Grade ${tier.grade})`}
+        >
+          <span className="font-extrabold">{tier.grade}</span>
+          {power}
+        </span>
       </div>
     </button>
   );
