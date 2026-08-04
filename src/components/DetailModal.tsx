@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
+import { formatCardStats } from "@/lib/cardText";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
 
@@ -20,6 +21,33 @@ export function DetailModal({
   const [notes, setNotes] = useState(card.notes);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopyStats() {
+    const text = formatCardStats(card);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }
+  }
 
   async function handleShare() {
     setBusy("share");
@@ -135,6 +163,12 @@ export function DetailModal({
                 className="rounded-2xl bg-white/10 py-3 font-bold text-rose-300 active:scale-95"
               >
                 Release
+              </button>
+              <button
+                onClick={handleCopyStats}
+                className="col-span-2 rounded-2xl bg-white/5 py-2.5 text-sm font-medium text-white/70 active:scale-95"
+              >
+                {copied ? "Copied stats ✓" : "Copy stats"}
               </button>
             </div>
           )}
