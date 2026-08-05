@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { milestoneMessage, milestoneReached } from "@/lib/milestones";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -14,19 +15,39 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [milestone, setMilestone] = useState<string | null>(null);
+  const prevCountRef = useRef<number | null>(null);
+  const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  function celebrate(message: string) {
+    setMilestone(message);
+    if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
+    milestoneTimer.current = setTimeout(() => setMilestone(null), 5000);
+  }
+
   async function refresh() {
-    setCards(await getAllCards());
+    const next = await getAllCards();
+    const prev = prevCountRef.current;
+    if (prev !== null) {
+      const reached = milestoneReached(prev, next.length);
+      if (reached !== null) celebrate(milestoneMessage(reached));
+    }
+    prevCountRef.current = next.length;
+    setCards(next);
   }
 
   useEffect(() => {
     let active = true;
     getAllCards().then((c) => {
-      if (active) setCards(c);
+      if (active) {
+        prevCountRef.current = c.length;
+        setCards(c);
+      }
     });
     return () => {
       active = false;
+      if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
     };
   }, []);
 
@@ -67,6 +88,17 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-32 pt-6">
+      {milestone && (
+        <div className="fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <button
+            onClick={() => setMilestone(null)}
+            className="animate-float flex max-w-md items-center gap-3 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-3 text-left shadow-lg shadow-amber-900/40 active:scale-[0.98]"
+          >
+            <span className="text-2xl leading-none">🎉</span>
+            <span className="text-sm font-bold text-white">{milestone}</span>
+          </button>
+        </div>
+      )}
       <header className="flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-white">
