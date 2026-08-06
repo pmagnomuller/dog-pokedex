@@ -6,6 +6,8 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { computeRarityBreakdown, raritiesCollected } from "@/lib/progress";
+import { RARITY_META } from "@/lib/theme";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -56,6 +58,14 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const rarityBreakdown = useMemo(
+    () => computeRarityBreakdown(cards ?? []),
+    [cards],
+  );
+  const raritiesFound = useMemo(
+    () => raritiesCollected(cards ?? []),
+    [cards],
+  );
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -90,6 +100,14 @@ export default function Home() {
           <Stat label="Breeds" value={breeds} />
           <Stat label="Legendary+" value={legendaries} />
         </div>
+      )}
+
+      {hasCards && (
+        <RarityProgress
+          slices={rarityBreakdown}
+          found={raritiesFound}
+          total={RARITIES.length}
+        />
       )}
 
       {hasCards && (
@@ -189,6 +207,54 @@ function Stat({ label, value }: { label: string; value: number }) {
       <div className="text-2xl font-black text-white">{value}</div>
       <div className="text-[11px] uppercase tracking-wide text-white/45">
         {label}
+      </div>
+    </div>
+  );
+}
+
+function RarityProgress({
+  slices,
+  found,
+  total,
+}: {
+  slices: { rarity: Rarity; count: number; pct: number }[];
+  found: number;
+  total: number;
+}) {
+  if (slices.length === 0) return null;
+  return (
+    <div className="mt-3 rounded-2xl bg-white/8 p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-white/45">
+          Rarity mix
+        </span>
+        <span className="text-[11px] font-semibold text-white/45">
+          {found}/{total} rarities
+        </span>
+      </div>
+      <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+        {slices.map((s) => (
+          <div
+            key={s.rarity}
+            className="h-full first:rounded-l-full last:rounded-r-full"
+            style={{ width: `${s.pct}%`, backgroundColor: RARITY_META[s.rarity].color }}
+            title={`${RARITY_META[s.rarity].label}: ${s.count} (${Math.round(s.pct)}%)`}
+          />
+        ))}
+      </div>
+      <div className="no-scrollbar mt-2.5 flex gap-3 overflow-x-auto">
+        {slices.map((s) => (
+          <div key={s.rarity} className="flex items-center gap-1.5 whitespace-nowrap">
+            <span
+              className="h-2.5 w-2.5 flex-none rounded-full"
+              style={{ backgroundColor: RARITY_META[s.rarity].color }}
+            />
+            <span className="text-xs text-white/70">
+              {RARITY_META[s.rarity].label}
+            </span>
+            <span className="text-xs font-semibold text-white/45">{s.count}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
