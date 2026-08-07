@@ -6,7 +6,10 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { SORT_OPTIONS, isSortKey, sortCards, type SortKey } from "@/lib/sort";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+
+const SORT_KEY = "doggydex.sort";
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +17,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [sort, setSort] = useState<SortKey>("newest");
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -23,7 +27,14 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     getAllCards().then((c) => {
-      if (active) setCards(c);
+      if (!active) return;
+      setCards(c);
+      try {
+        const savedSort = localStorage.getItem(SORT_KEY);
+        if (isSortKey(savedSort)) setSort(savedSort);
+      } catch {
+        /* ignore unavailable storage */
+      }
     });
     return () => {
       active = false;
@@ -33,7 +44,7 @@ export default function Home() {
   const filtered = useMemo(() => {
     if (!cards) return [];
     const q = query.trim().toLowerCase();
-    return cards.filter((c) => {
+    const matched = cards.filter((c) => {
       if (rarityFilter !== "All" && c.rarity !== rarityFilter) return false;
       if (!q) return true;
       return (
@@ -43,7 +54,17 @@ export default function Home() {
         c.types.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [cards, query, rarityFilter]);
+    return sortCards(matched, sort);
+  }, [cards, query, rarityFilter, sort]);
+
+  function chooseSort(next: SortKey) {
+    setSort(next);
+    try {
+      localStorage.setItem(SORT_KEY, next);
+    } catch {
+      /* ignore unavailable storage */
+    }
+  }
 
   const breeds = useMemo(
     () => new Set((cards ?? []).map((c) => c.species)).size,
@@ -116,6 +137,30 @@ export default function Home() {
                 {r}
               </Chip>
             ))}
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <label
+              htmlFor="dex-sort"
+              className="text-xs uppercase tracking-wide text-white/40"
+            >
+              Sort
+            </label>
+            <select
+              id="dex-sort"
+              value={sort}
+              onChange={(e) => chooseSort(e.target.value as SortKey)}
+              className="rounded-xl bg-white/8 px-3 py-2 text-sm font-semibold text-white outline-none focus:ring-2 focus:ring-rose-400"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option
+                  key={o.value}
+                  value={o.value}
+                  className="bg-[#0b1020] text-white"
+                >
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       )}
