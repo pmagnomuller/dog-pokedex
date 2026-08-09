@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { formatCollectionSummary } from "@/lib/collectionText";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -14,10 +15,39 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [copied, setCopied] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function refresh() {
     setCards(await getAllCards());
+  }
+
+  async function copyList() {
+    if (!cards || cards.length === 0) return;
+    const text = formatCollectionSummary(cards);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) return;
+    setCopied(true);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 1800);
   }
 
   useEffect(() => {
@@ -27,6 +57,12 @@ export default function Home() {
     });
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
     };
   }, []);
 
@@ -75,12 +111,20 @@ export default function Home() {
           <p className="text-sm text-white/50">Gotta pet &apos;em all 🐾</p>
         </div>
         {hasCards && (
-          <button
-            onClick={() => cards && shareCollection(cards)}
-            className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
-          >
-            Share dex
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={copyList}
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              {copied ? "Copied ✓" : "Copy list"}
+            </button>
+            <button
+              onClick={() => cards && shareCollection(cards)}
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              Share dex
+            </button>
+          </div>
         )}
       </header>
 
