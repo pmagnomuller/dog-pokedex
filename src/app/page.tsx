@@ -4,9 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
+import { TipsCarousel } from "@/components/TipsCarousel";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
+
+const TIPS_DISMISSED_KEY = "doggydex.tipsDismissed";
 
 export default function Home() {
   const [cards, setCards] = useState<DogCard[] | null>(null);
@@ -14,6 +17,7 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [showTips, setShowTips] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
@@ -23,12 +27,25 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     getAllCards().then((c) => {
-      if (active) setCards(c);
+      if (!active) return;
+      setCards(c);
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(TIPS_DISMISSED_KEY) === "1";
+      } catch {}
+      setShowTips(!dismissed);
     });
     return () => {
       active = false;
     };
   }, []);
+
+  function dismissTips() {
+    setShowTips(false);
+    try {
+      localStorage.setItem(TIPS_DISMISSED_KEY, "1");
+    } catch {}
+  }
 
   const filtered = useMemo(() => {
     if (!cards) return [];
@@ -123,7 +140,10 @@ export default function Home() {
       {cards === null ? (
         <div className="mt-20 text-center text-white/40">Loading your dex…</div>
       ) : !hasCards ? (
-        <EmptyState onScan={() => fileRef.current?.click()} />
+        <>
+          {showTips && <TipsCarousel onDismiss={dismissTips} />}
+          <EmptyState onScan={() => fileRef.current?.click()} />
+        </>
       ) : filtered.length === 0 ? (
         <div className="mt-16 text-center text-white/40">
           No dogs match that filter.
