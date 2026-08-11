@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
+import { CompletionRing } from "@/components/CompletionRing";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
+import { computeCompletion } from "@/lib/completion";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
@@ -56,6 +58,7 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const completion = useMemo(() => computeCompletion(cards ?? []), [cards]);
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -91,6 +94,8 @@ export default function Home() {
           <Stat label="Legendary+" value={legendaries} />
         </div>
       )}
+
+      {hasCards && <CompletionRing stats={completion} />}
 
       {hasCards && (
         <div className="mt-5 space-y-3">
