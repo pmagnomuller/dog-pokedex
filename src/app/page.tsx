@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
+import { RarestSpotlight } from "@/components/RarestSpotlight";
 import { getAllCards } from "@/lib/storage";
+import { pickRarestCard } from "@/lib/rarest";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
@@ -56,6 +58,7 @@ export default function Home() {
       ).length,
     [cards],
   );
+  const rarest = useMemo(() => pickRarestCard(cards ?? []), [cards]);
 
   function onFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -89,6 +92,12 @@ export default function Home() {
           <Stat label="Collected" value={cards!.length} />
           <Stat label="Breeds" value={breeds} />
           <Stat label="Legendary+" value={legendaries} />
+        </div>
+      )}
+
+      {rarest && (
+        <div className="mt-4">
+          <RarestSpotlight card={rarest} onClick={() => setSelected(rarest)} />
         </div>
       )}
 
