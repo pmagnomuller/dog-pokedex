@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
+import { StatChampions } from "@/components/StatChampions";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
@@ -90,6 +91,10 @@ export default function Home() {
           <Stat label="Breeds" value={breeds} />
           <Stat label="Legendary+" value={legendaries} />
         </div>
+      )}
+
+      {hasCards && cards && (
+        <StatChampions cards={cards} onPick={(c) => setSelected(c)} />
       )}
 
       {hasCards && (
