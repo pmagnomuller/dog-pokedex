@@ -6,6 +6,7 @@ import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
 import { getAllCards } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
+import { exportFilename, serializeCollection } from "@/lib/exportData";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
 export default function Home() {
@@ -14,11 +15,36 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [backedUp, setBackedUp] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const backupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function refresh() {
     setCards(await getAllCards());
   }
+
+  function handleBackup() {
+    if (!cards || cards.length === 0) return;
+    const json = serializeCollection(cards);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportFilename();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setBackedUp(true);
+    if (backupTimer.current) clearTimeout(backupTimer.current);
+    backupTimer.current = setTimeout(() => setBackedUp(false), 2000);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (backupTimer.current) clearTimeout(backupTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -75,12 +101,21 @@ export default function Home() {
           <p className="text-sm text-white/50">Gotta pet &apos;em all 🐾</p>
         </div>
         {hasCards && (
-          <button
-            onClick={() => cards && shareCollection(cards)}
-            className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
-          >
-            Share dex
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleBackup}
+              title="Download your whole collection as a JSON backup file"
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              {backedUp ? "Saved ✓" : "Backup"}
+            </button>
+            <button
+              onClick={() => cards && shareCollection(cards)}
+              className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white/85 active:scale-95"
+            >
+              Share dex
+            </button>
+          </div>
         )}
       </header>
 
