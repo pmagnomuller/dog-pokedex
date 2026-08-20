@@ -51,6 +51,23 @@ export async function putCard(card: DogCard): Promise<void> {
   await tx("readwrite", (s) => s.put(card));
 }
 
+/** Persist many cards in a single transaction (used by backup import). */
+export async function putCards(cards: DogCard[]): Promise<void> {
+  if (cards.length === 0) return;
+  const db = await openDB();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(STORE, "readwrite");
+    const store = transaction.objectStore(STORE);
+    for (const card of cards) store.put(card);
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
 export async function deleteCard(id: string): Promise<void> {
   await tx("readwrite", (s) => s.delete(id));
 }
