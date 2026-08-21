@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CollectSheet } from "@/components/CollectSheet";
 import { DetailModal } from "@/components/DetailModal";
 import { DexTile } from "@/components/DexTile";
-import { getAllCards } from "@/lib/storage";
+import { getAllCards, putCard } from "@/lib/storage";
 import { shareCollection } from "@/lib/share";
 import { RARITIES, type DogCard, type Rarity } from "@/lib/types";
 
@@ -14,7 +14,9 @@ export default function Home() {
   const [selected, setSelected] = useState<DogCard | null>(null);
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState<Rarity | "All">("All");
+  const [released, setReleased] = useState<DogCard | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function refresh() {
     setCards(await getAllCards());
@@ -29,6 +31,27 @@ export default function Home() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+    };
+  }, []);
+
+  function handleReleased(card: DogCard) {
+    setReleased(card);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setReleased(null), 6000);
+  }
+
+  async function handleUndoRelease() {
+    const card = released;
+    if (!card) return;
+    setReleased(null);
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    await putCard(card);
+    refresh();
+  }
 
   const filtered = useMemo(() => {
     if (!cards) return [];
@@ -172,12 +195,29 @@ export default function Home() {
         <DetailModal
           card={selected}
           onClose={() => setSelected(null)}
+          onReleased={handleReleased}
           onChanged={async () => {
             await refresh();
             const all = await getAllCards();
             setSelected(all.find((c) => c.id === selected.id) ?? null);
           }}
         />
+      )}
+
+      {released && (
+        <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4">
+          <div className="flex items-center gap-3 rounded-2xl bg-[#171f3d] px-4 py-3 shadow-lg ring-1 ring-white/10">
+            <span className="text-sm text-white/85">
+              Released {released.nickname || released.name}.
+            </span>
+            <button
+              onClick={handleUndoRelease}
+              className="rounded-full bg-rose-500 px-3.5 py-1 text-sm font-bold text-white active:scale-95"
+            >
+              Undo
+            </button>
+          </div>
+        </div>
       )}
     </main>
   );

@@ -10,10 +10,12 @@ export function DetailModal({
   card,
   onClose,
   onChanged,
+  onReleased,
 }: {
   card: DogCard;
   onClose: () => void;
   onChanged: () => void;
+  onReleased?: (card: DogCard) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState(card.nickname);
@@ -39,6 +41,7 @@ export function DetailModal({
 
   async function handleDelete() {
     await deleteCard(card.id);
+    onReleased?.(card);
     onChanged();
     onClose();
   }
