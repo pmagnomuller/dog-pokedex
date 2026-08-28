@@ -5,6 +5,7 @@ import { deleteCard, putCard } from "@/lib/storage";
 import { shareCard, type ShareResult } from "@/lib/share";
 import type { DogCard } from "@/lib/types";
 import { DogCardView } from "./DogCardView";
+import { StatRadar } from "./StatRadar";
 
 export function DetailModal({
   card,
@@ -71,6 +72,15 @@ export function DetailModal({
           <DogCardView
             card={{ ...card, nickname: editing ? nickname : card.nickname }}
           />
+
+          {!editing && (
+            <div className="mt-4 rounded-2xl bg-white/5 p-4">
+              <p className="mb-1 text-xs uppercase tracking-wide text-white/40">
+                Stat shape
+              </p>
+              <StatRadar stats={card.stats} rarity={card.rarity} />
+            </div>
+          )}
 
           {editing ? (
             <div className="mt-4 space-y-3 rounded-2xl bg-white/5 p-4">
